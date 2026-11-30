@@ -421,7 +421,7 @@ int main(int argc, char** argv)
     // Check command line arguments
     if (argc < 2)
     {
-        std::println(std::cerr, "Usage: {} <rom_path> [--disassemble|-d] [--headless] [--timeout=SECONDS] [--model=auto|dmg|cgb]", argv[0]);
+        std::println(std::cerr, "Usage: {} <rom_path> [--disassemble|-d] [--headless] [--timeout=SECONDS] [--bench=FRAMES] [--model=auto|dmg|cgb]", argv[0]);
         return 1;
     }
     
@@ -431,6 +431,7 @@ int main(int argc, char** argv)
     // Check for disassemble flag
     bool headless_mode = false;
     int headless_timeout_seconds = 120; // emulated seconds, --timeout=N
+    int bench_frames = 0; // --bench=N: run N frames headless as fast as possible and report the speed
     std::string model_arg = "cgb"; // default model is cgb
 
     for (int i = 2; i < argc; ++i)
@@ -444,6 +445,8 @@ int main(int argc, char** argv)
             model_arg = arg.substr(8);
         else if (arg.rfind("--timeout=", 0) == 0)
             headless_timeout_seconds = std::max(1, std::atoi(arg.c_str() + 10));
+        else if (arg.rfind("--bench=", 0) == 0)
+            bench_frames = std::max(1, std::atoi(arg.c_str() + 8));
     }
 
     // Check if file exists
@@ -508,6 +511,22 @@ int main(int argc, char** argv)
     std::println("DMG compatibility mode: {}", gameboy.dmg_compat ? "Yes" : "No");
     std::println("Starting emulation...");
     std::println("");
+
+    if(bench_frames > 0)
+    {
+        gameboy.running = true;
+        auto start = std::chrono::steady_clock::now();
+        int frames = 0;
+        for(; frames < bench_frames && gameboy.running; ++frames)
+        {
+            gameboy.step_frame();
+            gameboy.apu_sample_buffer.clear(); // nobody drains the audio in bench mode
+
+        }
+        double seconds = std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count();
+        std::println("[bench] {} frames in {:.3f} s = {:.1f} fps ({:.1f}x real time)", frames, seconds, frames / seconds, frames / seconds / FRAME_RATE);
+        return 0;
+    }
 
     // Headless mode: run without SDL, stop on pass/fail serial output or ext_ram result
     if (headless_mode)
