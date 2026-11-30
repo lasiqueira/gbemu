@@ -54,22 +54,22 @@ enable_testing()
 
 # Core library with implementation files
 add_library(gbemu_core 
-    src/cpu.cpp
-    src/memory.cpp
-    src/gameboy.cpp
-    src/disassembler.cpp
-    src/ppu.cpp
-    src/apu.cpp
-    src/compat_palettes.cpp
+    src/core/cpu.cpp
+    src/core/memory.cpp
+    src/core/gameboy.cpp
+    src/core/disassembler.cpp
+    src/core/ppu.cpp
+    src/core/apu.cpp
+    src/core/compat_palettes.cpp
 )
-target_include_directories(gbemu_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(gbemu_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/core)
 
 # Main executable
-add_executable(gbemu src/main.cpp)
+add_executable(gbemu src/frontend/main.cpp)
 target_link_libraries(gbemu PRIVATE gbemu_core SDL3::SDL3 imgui)
 
 # Test executable
-add_executable(test_disasm src/test_disasm.cpp)
+add_executable(test_disasm tools/test_disasm.cpp)
 target_link_libraries(test_disasm PRIVATE gbemu_core)
 
 # Register test
