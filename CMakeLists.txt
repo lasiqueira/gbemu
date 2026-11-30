@@ -63,15 +63,14 @@ add_library(gbemu_core
     src/compat_palettes.cpp
 )
 target_include_directories(gbemu_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(gbemu_core PUBLIC SDL3::SDL3 imgui)
 
 # Main executable
 add_executable(gbemu src/main.cpp)
-target_link_libraries(gbemu gbemu_core)
+target_link_libraries(gbemu PRIVATE gbemu_core SDL3::SDL3 imgui)
 
 # Test executable
 add_executable(test_disasm src/test_disasm.cpp)
-target_link_libraries(test_disasm gbemu_core)
+target_link_libraries(test_disasm PRIVATE gbemu_core)
 
 # Register test
 add_test(NAME disassembler_test COMMAND test_disasm)
