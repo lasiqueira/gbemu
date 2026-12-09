@@ -65,7 +65,14 @@ add_library(gbemu_core
 target_include_directories(gbemu_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/core)
 
 # Main executable
-add_executable(gbemu src/frontend/main.cpp)
+add_executable(gbemu 
+    src/frontend/main.cpp
+    src/frontend/cli.cpp
+    src/frontend/headless.cpp
+    src/frontend/window_layout.cpp
+    src/frontend/sdl_app.cpp
+    src/frontend/debug_ui.cpp
+    )
 target_link_libraries(gbemu PRIVATE gbemu_core SDL3::SDL3 imgui)
 
 # Test executable
