@@ -22,14 +22,14 @@ void GameBoy::reset()
 void GameBoy::load_rom(const std::vector<uint8_t>& rom, const std::string& rom_path)
 {
     reset();
-    memory.load_rom(rom);
+    memory.cart.load(rom);
 
     // Determine if the cartridge is CGB capable
     set_cartridge_mode();
 
     apply_post_boot_state(); // Apply post-boot I/O register state
 
-    memory.load_battery(rom_path); // Load battery RAM if applicable
+    memory.cart.load_battery(rom_path); // Load battery RAM if applicable
 }
 
 int GameBoy::step()
@@ -196,7 +196,7 @@ void GameBoy::on_memory_cycle(int cycles)
 
 void GameBoy::set_cartridge_mode()
 {
-    bool cart_is_cgb = (memory.cgb_flag == CGB_FLAG_ENHANCED || memory.cgb_flag == CGB_FLAG_ONLY);
+    bool cart_is_cgb = (memory.cart.cgb_flag == CGB_FLAG_ENHANCED || memory.cart.cgb_flag == CGB_FLAG_ONLY);
     model = model_is_auto ? (cart_is_cgb ? Model::CGB : Model::DMG) : requested_model;
     cgb_mode = (model == Model::CGB);
     ppu.cgb_mode = cgb_mode;
@@ -249,7 +249,7 @@ void GameBoy::apply_post_boot_state()
         std::memset(memory.bg_palette_ram, 0xFF, sizeof(memory.bg_palette_ram));
         if (dmg_compat)
         {
-            CompatPalettes p = pick_compat_palettes(memory.rom);
+            CompatPalettes p = pick_compat_palettes(memory.cart.rom);
             write_cram_palette(memory.bg_palette_ram, 0, p.bg);
             write_cram_palette(memory.obj_palette_ram, 0, p.obj0);
             write_cram_palette(memory.obj_palette_ram, 1, p.obj1);

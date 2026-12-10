@@ -1,6 +1,7 @@
 #pragma once
 #include "constants.h"
 #include "oam_corruption.h"
+#include "cartridge.h"
 #include <cstdint>
 #include <vector>
 #include <string>
@@ -8,39 +9,8 @@
 struct APU; // Forward declaration
 struct GameBoy; // Forward declaration
 
-enum class MBCType 
-    {
-        None,
-        MBC1,
-        MBC2,
-        MBC3,
-        MBC5
-    };
-
-struct MBC 
-{
-    MBCType  type = MBCType::None;
-    uint32_t rtc_cycles = 0;
-    uint16_t rom_bank = 1;
-    uint8_t  ram_bank = 0;
-    bool     ram_enabled = false;
-    bool     banking_mode = false;
-    uint8_t  rtc[5]         = {};
-    uint8_t  rtc_latched[5] = {};
-    uint8_t  latch_reg      = 0xFF;
-    
-    void tick_rtc(int cycles);
-
-    // Advance the RTC by the given number of real-world seconds (used on load to
-    // account for time that passed while the emulator was closed).
-    void advance_rtc(int64_t seconds);
-};
-
 struct Memory {
-    // ROM data (loaded from cartridge)
-    MBC mbc;
-    std::vector<uint8_t> rom;
-    std::vector<uint8_t> ext_ram;
+    Cartridge cart; // ROM, external RAM and MBC
     
     // Internal Game Boy memory
     uint8_t vram[0x4000]  = {}; // $8000-$9FFF: Video RAM (DMG) and CGB VRAM
@@ -58,13 +28,6 @@ struct Memory {
     
     APU* apu = nullptr; // Pointer to APU for audio register access
     GameBoy* gameboy = nullptr; // Pointer to Game Boy
-
-    uint8_t cgb_flag = 0;
-
-    uint16_t num_rom_banks = 2;
-    uint8_t num_ram_banks = 0;
-    bool has_battery = false;
-    bool has_rtc = false;
 
     // Serial output buffer (used in headless mode)
     std::string serial_output;
@@ -97,9 +60,6 @@ struct Memory {
     // Advance timer counters by the given number of CPU cycles
     void tick_timers(int cycles);
     
-    // Load ROM from file data
-    void load_rom(const std::vector<uint8_t>& rom_data);
-    
     // Read byte from memory
     uint8_t read(uint16_t addr) const;
     
@@ -111,10 +71,6 @@ struct Memory {
     
     // Write 16-bit word (little-endian)
     void write_word(uint16_t addr, uint16_t value);
-
-    // Save and load battery-backed RAM (for cartridges with batteries)
-    void save_battery(const std::string& rom_path);
-    void load_battery(const std::string& rom_path);
 
     // Read a byte from VRAM (used for PPU access)
     uint8_t read_vram(uint16_t addr) const;

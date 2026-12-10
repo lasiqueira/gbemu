@@ -178,7 +178,7 @@ void App::update_window_title()
 
 void App::reload_rom()
 {
-    gameboy.memory.save_battery(rom_path);
+    gameboy.memory.cart.save_battery(rom_path);
     bool color_correction = gameboy.ppu.color_correction;
     gameboy.load_rom(rom, rom_path);
     gameboy.ppu.color_correction = color_correction;

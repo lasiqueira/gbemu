@@ -55,7 +55,7 @@ int run_headless(GameBoy& gameboy, int timeout_seconds)
     // Signature written by blargg's init_text_out into ext_ram at offsets 1-3
     // $A001=$DE, $A002=$B0, $A003=$61 — indicates a RAM-output test has initialised
     auto ram_initialized = [&]() -> bool {
-        const auto& r = gameboy.memory.ext_ram;
+        const auto& r = gameboy.memory.cart.ext_ram;
         return r.size() >= 8 && r[1] == 0xDE && r[2] == 0xB0 && r[3] == 0x61;
     };
 
@@ -77,10 +77,10 @@ int run_headless(GameBoy& gameboy, int timeout_seconds)
 
         // RAM-output tests (mem_timing-2, dmg_sound, oam_bug, halt_bug)
         // ext_ram[0] = final_result: $80 = in progress, 0 = pass, other = fail
-        if (ram_initialized() && gameboy.memory.ext_ram[0] != 0x80)
+        if (ram_initialized() && gameboy.memory.cart.ext_ram[0] != 0x80)
         {
             // Print text output from ext_ram[4] onward (null-terminated string)
-            const char* text = reinterpret_cast<const char*>(gameboy.memory.ext_ram.data() + 4);
+            const char* text = reinterpret_cast<const char*>(gameboy.memory.cart.ext_ram.data() + 4);
             std::printf("%s\n", text);
             fflush(stdout);
             finished = true;
@@ -114,7 +114,7 @@ int run_headless(GameBoy& gameboy, int timeout_seconds)
             std::printf("[serial output]\n%s\n", gameboy.memory.serial_output.c_str());
         if (ram_initialized())
             std::printf("[ext_ram output]\n%s\n",
-                        reinterpret_cast<const char*>(gameboy.memory.ext_ram.data() + 4));
+                        reinterpret_cast<const char*>(gameboy.memory.cart.ext_ram.data() + 4));
         std::printf("[screen]\n");
         for (const auto& r : read_screen_text(gameboy.memory)) std::printf("%s\n", r.c_str());
         fflush(stdout);

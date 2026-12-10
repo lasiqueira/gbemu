@@ -84,7 +84,7 @@ int main(int argc, char** argv)
 
     app.run();
 
-    gameboy.memory.save_battery(app.rom_path); // Save battery RAM if applicable
+    gameboy.memory.cart.save_battery(app.rom_path); // Save battery RAM if applicable
     app.shutdown();
     return 0;
 }

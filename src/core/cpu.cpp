@@ -1238,7 +1238,7 @@ int CPU::execute_instruction(Memory& memory)
         case 0xFE: return cp_a(bus_read(memory, pc + 1), 2, 8); // CP n8
         case 0xFF: return rst(memory, 0x38); // RST 38H
         default:
-            unimplemented_instruction(opcode, memory.rom);
+            unimplemented_instruction(opcode, memory.cart.rom);
             return -1; // Indicate error for unimplemented instruction
     } }();
     return cycles;
@@ -1330,7 +1330,7 @@ int CPU::cb_execute_instruction(Memory& memory)
         return set(bit, *regs[reg_index]);
     }
 
-    unimplemented_instruction(0xCB00 | opcode, memory.rom);
+    unimplemented_instruction(0xCB00 | opcode, memory.cart.rom);
     return -1;
 }
 
