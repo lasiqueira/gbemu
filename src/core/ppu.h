@@ -1,5 +1,6 @@
 #pragma once
 #include "constants.h"
+#include "oam_corruption.h"
 #include <cstdint>
 #include <array>
 
@@ -90,13 +91,6 @@ enum class PPUMode : uint8_t
     VBlank = 1,     // Mode 1: V-Blank
     OAMSearch = 2,  // Mode 2: Searching OAM
     Drawing = 3     // Mode 3: Transferring data to LCD
-};
-
-enum class OamCorruption : uint8_t 
-{
-    Read,
-    Write,
-    ReadIncDec
 };
 
 constexpr int OAM_ROWS = 20; // OAM = 20 rows x 4 16-bit words; PPU scans one row per M-cycle in mode 2

@@ -1,5 +1,5 @@
 #pragma once
-#include "ppu.h"
+#include "oam_corruption.h"
 #include <cstdint>
 #include <vector>
 #ifdef GBEMU_DEBUG

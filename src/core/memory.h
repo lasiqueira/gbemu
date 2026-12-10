@@ -1,9 +1,9 @@
 #pragma once
-#include "ppu.h"
+#include "constants.h"
+#include "oam_corruption.h"
 #include <cstdint>
 #include <vector>
 #include <string>
-#include <functional>
 
 struct APU; // Forward declaration
 struct GameBoy; // Forward declaration
@@ -136,10 +136,3 @@ struct Memory {
 
     uint32_t wram_offset(uint16_t addr) const;
 };
-
-// True for $FE00-$FEFF (OAM and the unusable area behind it), where an access or an IDU operation
-// on the register can trigger the DMG OAM corruption bug. Inline: it runs on every CPU bus access.
-inline bool is_oam_bug_range(uint16_t addr)
-{
-    return (addr & 0xFF00) == OAM_BASE;
-}
