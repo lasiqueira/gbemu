@@ -64,31 +64,7 @@ void Cartridge::load(const std::vector<uint8_t>& rom_data)
     {
         ext_ram.resize(num_ram_banks * RAM_BANK_SIZE, 0);
     }
-}
-
-// $0000-$7FFF
-uint8_t Cartridge::read_rom(uint16_t addr) const
-{
-    if (addr < ADDR_ROM_BANK0_END)
-    {
-        if (mbc.type == MBCType::MBC1 && mbc.banking_mode)
-        {
-            uint32_t bank = (mbc.ram_bank << 5) % num_rom_banks;
-            return rom[bank * ROM_BANK_SIZE + addr];
-        }
-        return rom[addr];
-    }
-
-    uint32_t bank;
-    if (mbc.type == MBCType::MBC1)
-    {
-        bank = ((mbc.ram_bank << 5) | mbc.rom_bank) % num_rom_banks;
-    }
-    else
-    {
-        bank = mbc.rom_bank % num_rom_banks;
-    }
-    return rom[bank * ROM_BANK_SIZE + (addr - ADDR_ROM_BANK0_END)];
+    update_rom_offsets();
 }
 
 // $A000-$BFFF
@@ -123,6 +99,33 @@ uint8_t Cartridge::read_ram(uint16_t addr) const
 
 // $0000-$7FFF: MBC control registers
 void Cartridge::write_control(uint16_t addr, uint8_t value)
+{
+    write_mbc_register(addr, value);
+    update_rom_offsets();
+}
+
+void Cartridge::update_rom_offsets()
+{
+    uint32_t bank0 = 0;
+    uint32_t bankx;
+    if (mbc.type == MBCType::MBC1)
+    {
+        // MBC1 mode 1 also banks $0000-$3FFF with the upper bank bits
+        if (mbc.banking_mode)
+        {
+            bank0 = (mbc.ram_bank << 5) % num_rom_banks;
+        }
+        bankx = ((mbc.ram_bank << 5) | mbc.rom_bank) % num_rom_banks;
+    }
+    else
+    {
+        bankx = mbc.rom_bank % num_rom_banks;
+    }
+    rom_bank0_offset = bank0 * ROM_BANK_SIZE;
+    rom_bankx_offset = bankx * ROM_BANK_SIZE;
+}
+
+void Cartridge::write_mbc_register(uint16_t addr, uint8_t value)
 {
     // RAM ENABLE: $0000-$1FFF (MBC1/MBC3), $0000-$3FFF (MBC2)
     if (addr < MBC_RAM_ENABLE_END)

@@ -46,12 +46,29 @@ struct Cartridge
     bool has_battery = false;
     bool has_rtc = false;
 
+    // Byte offsets into rom of the banks currently mapped at $0000-$3FFF and $4000-$7FFF. Recomputed
+    // whenever an MBC register is written, so ROM reads (every opcode fetch) need no bank arithmetic.
+    uint32_t rom_bank0_offset = 0;
+    uint32_t rom_bankx_offset = ROM_BANK_SIZE;
+
     // Parse the header and set up the MBC and RAM for this ROM
     void load(const std::vector<uint8_t>& rom_data);
 
-    uint8_t read_rom(uint16_t addr) const;            // $0000-$7FFF
+    // $0000-$7FFF. Inline: it runs on every opcode fetch.
+    uint8_t read_rom(uint16_t addr) const
+    {
+        if (addr < ADDR_ROM_BANK0_END)
+        {
+            return rom[rom_bank0_offset + addr];
+        }
+        
+        return rom[rom_bankx_offset + (addr - ADDR_ROM_BANK0_END)];    
+    }
+    
     uint8_t read_ram(uint16_t addr) const;            // $A000-$BFFF
     void write_control(uint16_t addr, uint8_t value); // $0000-$7FFF: MBC registers
+    void write_mbc_register(uint16_t addr, uint8_t value);
+    void update_rom_offsets();
     void write_ram(uint16_t addr, uint8_t value);     // $A000-$BFFF
 
     // Save and load battery-backed RAM (and the RTC) next to the ROM as <rom>.sav
