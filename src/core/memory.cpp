@@ -87,6 +87,12 @@ uint8_t Memory::read(uint16_t addr) const
             return result;
         }
 
+        // Timer registers: $FF04-$FF07
+        if (addr >= IO_DIV && addr <= IO_TAC)
+        {
+            return timer.read(addr);
+        }
+
         // Audio registers: $FF10-$FF26
         if (addr >= IO_NR10 && addr <= IO_WAVE_RAM_START - 1)
         {
@@ -243,16 +249,17 @@ void Memory::write(uint16_t addr, uint8_t value)
                 io[0x0F] |= INT_SERIAL;   // Request serial interrupt
             }
         }
-        // DIV register (0xFF04): any write resets the internal counter
-        else if (addr == IO_DIV)
+        // Timer registers: $FF04-$FF07
+        else if (addr >= IO_DIV && addr <= IO_TAC)
         {
-            div_counter = 0;
-            io[0x04] = 0;
+            timer.write(addr, value);
         }
+
         else if (addr == IO_LCDC)
         {
             io[0x40] = value;
         }
+        
         // DMA transfer (0xFF46) - OAM DMA
         else if (addr == IO_DMA)
         {
@@ -394,38 +401,16 @@ void Memory::write_word(uint16_t addr, uint16_t value)
 
 void Memory::tick_timers(int cycles)
 {
-    // Update DIV (internal 16-bit counter, upper byte exposed at 0xFF04)
-    div_counter = (div_counter + cycles);
-    io[0x04] = static_cast<uint8_t>(div_counter >> 8);
 
-    // Update TIMA if timer is enabled (TAC bit 2)
-    uint8_t tac = io[0x07];
-    if ((tac & 0x04))
+    if (timer.tick(cycles))
     {
-
-        // TIMA increment thresholds (CPU cycles per tick)
-        static const uint16_t tima_thresholds[4] = {1024, 16, 64, 256};
-        uint16_t threshold = tima_thresholds[tac & 0x03];
-
-        tima_cycles += cycles;
-        while (tima_cycles >= threshold)
-        {
-            tima_cycles -= threshold;
-            uint8_t tima = io[0x05];
-            tima++;
-            if (tima == 0)
-            {
-                io[0x05] = io[0x06]; // Reset TIMA to TMA
-                io[0x0F] |= INT_TIMER;   // Request timer interrupt
-            }
-            else
-            {
-                io[0x05] = tima;
-            }
-        }
+        io[IO_IF - ADDR_IO_START] |= INT_TIMER;   // Request timer interrupt
     }
-
-    cart.mbc.tick_rtc(to_real_time(cycles)); // RTC runs in real time
+    
+    if (cart.has_rtc)
+    {
+        cart.mbc.tick_rtc(to_real_time(cycles)); // RTC runs in real time
+    }
 }
 
 uint8_t Memory::read_vram(uint16_t addr) const

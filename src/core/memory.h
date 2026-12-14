@@ -2,6 +2,7 @@
 #include "constants.h"
 #include "oam_corruption.h"
 #include "cartridge.h"
+#include "timer.h"
 #include <cstdint>
 #include <vector>
 #include <string>
@@ -36,8 +37,7 @@ struct Memory {
     uint8_t joypad_state = 0xFF; // Current button states (0 = pressed, 1 = released)
 
     // Timer state
-    uint16_t div_counter = 0;  // Internal 16-bit divider counter; DIV register = upper byte
-    uint16_t tima_cycles = 0;  // Cycle accumulator for TIMA increments
+    Timer timer; // DIV/TIMA/TMA/TAC
 
     // Hardware model, set by GameBoy::set_cartridge_mode(); gates CGB-only registers
     bool cgb_mode = false;
@@ -57,7 +57,7 @@ struct Memory {
     // Convert CPU T-cycles at the current speed into real-time cycles (PPU/APU/RTC clock)
     int to_real_time(int cpu_cycles) const { return double_speed ? cpu_cycles >> 1 : cpu_cycles; }
 
-    // Advance timer counters by the given number of CPU cycles
+    // Advance the timer and the cartridge RTC by the given number of CPU cycles
     void tick_timers(int cycles);
     
     // Read byte from memory

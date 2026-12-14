@@ -38,7 +38,7 @@ void APU::step(int sys, int cycles, Memory& memory)
     }
 
 
-    uint16_t div_before = memory.div_counter;
+    uint16_t div_before = memory.timer.div_counter;
     uint16_t div_after = div_before + cycles;
     // DIV runs twice as fast in double speed, so watch one bit higher to keep the sequencer at 512 Hz
     uint16_t mask = memory.double_speed ? FRAME_SEQ_DIV_BIT_DOUBLE : FRAME_SEQ_DIV_BIT;

@@ -267,8 +267,7 @@ int GameBoy::try_speed_switch()
     if (!cgb_mode || dmg_compat || !memory.key1_armed) return 0;
     memory.double_speed = !memory.double_speed;
     memory.key1_armed = false;
-    memory.div_counter = 0;
-    memory.write_io_raw(IO_DIV, 0);
+    memory.timer.div_counter = 0;
     for (int i = 0; i < SPEED_SWITCH_STALL_CYCLES / 4; ++i)
     {
         ppu.step(4, memory);

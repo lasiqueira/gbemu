@@ -2,7 +2,7 @@
 #include "constants.h"
 #include <cstdint>
 
-// The kin of CPU access that triggered the DMG OAM corruption bug
+// The kind of CPU access that triggered the DMG OAM corruption bug
 enum class OamCorruption : uint8_t
 {
     Read,

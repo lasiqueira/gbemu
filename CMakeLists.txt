@@ -57,6 +57,7 @@ add_library(gbemu_core
     src/core/cpu.cpp
     src/core/memory.cpp
     src/core/cartridge.cpp
+    src/core/timer.cpp
     src/core/gameboy.cpp
     src/core/disassembler.cpp
     src/core/ppu.cpp
