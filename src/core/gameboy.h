@@ -13,7 +13,7 @@ enum class Model { DMG, CGB };
 struct GameBoy {
     Bus bus; // Memory, PPU and APU
     CPU cpu;
-    // Shorthands for the chips inside the bus. They refer into this object, so a Gamboy must never be copied
+    // Shorthands for the chips inside the bus. They refer into this object, so a GameBoy must never be copied.
     Memory& memory = bus.memory;
     PPU& ppu = bus.ppu;
     APU& apu = bus.apu;

@@ -201,6 +201,12 @@ To run the Blargg DMG test ROMs headlessly (no window), pass `--headless`, and u
 .\build\bin\Release\gbemu.exe gb-test-roms-master\cpu_instrs\cpu_instrs.gb --headless --model=dmg
 ```
 
+To measure emulation speed, `--bench=N` runs N frames headlessly as fast as possible and prints frames per second:
+
+```bash
+./build/bin/gbemu gb-test-roms-master/cpu_instrs/cpu_instrs.gb --bench=6000 --model=dmg
+```
+
 **Controls:**
 
 Keyboard:
@@ -277,24 +283,30 @@ The test suite covers all 256+ Game Boy instructions with complete register and 
 ├── CMakeLists.txt              # Build configuration
 ├── .gitignore                  # Git ignore rules
 ├── src/
-│   ├── main.cpp               # Entry point: SDL window, audio, input, hotkeys, ImGui debug panels
-│   ├── constants.h            # Register addresses, memory map, header offsets and bit layouts
-│   ├── gameboy.h              # Game Boy system declarations
-│   ├── gameboy.cpp            # System loop, model selection, post-boot state, speed switch, HDMA
-│   ├── cpu.h                  # CPU declarations
-│   ├── cpu.cpp                # CPU implementation
-│   ├── memory.h               # Memory system declarations
-│   ├── memory.cpp             # Memory map, MBCs, banking, I/O registers, battery saves
-│   ├── ppu.h                  # PPU/graphics declarations
-│   ├── ppu.cpp                # PPU/graphics implementation (DMG and CGB rendering)
-│   ├── apu.h                  # Audio processing unit declarations
-│   ├── apu.cpp                # Four-channel APU and mixer
-│   ├── compat_palettes.h      # DMG-on-CGB palette lookup interface
-│   ├── compat_palettes.cpp    # Title checksum lookup, as done by the CGB boot ROM
-│   ├── compat_palette_data.h  # Boot ROM checksum and palette tables
-│   ├── disassembler.h         # Instruction disassembler declarations
-│   ├── disassembler.cpp       # Instruction disassembler implementation
-│   └── test_disasm.cpp        # Comprehensive test suite
+│   ├── core/                  # Emulator library (gbemu_core): no SDL or ImGui
+│   │   ├── constants.h        # Memory map, header offsets and bit layouts
+│   │   ├── io_registers.h     # Every I/O register address ($FF00-$FFFF)
+│   │   ├── oam_corruption.h   # DMG OAM bug access kinds and address range
+│   │   ├── gameboy.h/.cpp     # System loop, model selection, post-boot state, speed switch, HDMA
+│   │   ├── bus.h              # Memory + PPU + APU; every CPU access ticks them one M-cycle
+│   │   ├── cpu.h/.cpp         # CPU implementation
+│   │   ├── memory.h/.cpp      # Memory map, WRAM/VRAM banking, I/O registers
+│   │   ├── cartridge.h/.cpp   # ROM, cartridge RAM, MBC1/2/3/5, RTC, battery saves
+│   │   ├── timer.h/.cpp       # DIV/TIMA/TMA/TAC
+│   │   ├── ppu.h/.cpp         # PPU/graphics implementation (DMG and CGB rendering)
+│   │   ├── apu.h/.cpp         # Four-channel APU and mixer
+│   │   ├── compat_palettes.h/.cpp # Title checksum lookup, as done by the CGB boot ROM
+│   │   ├── compat_palette_data.h  # Boot ROM checksum and palette tables
+│   │   └── disassembler.h/.cpp    # Instruction disassembler
+│   └── frontend/              # gbemu executable
+│       ├── main.cpp           # Entry point: parses options, loads the ROM, picks a mode
+│       ├── cli.h/.cpp         # Command-line options
+│       ├── headless.h/.cpp    # --headless test runner and --bench
+│       ├── sdl_app.h/.cpp     # SDL window, audio, input, hotkeys and the real-time loop
+│       ├── window_layout.h/.cpp # Game screen and debug panel placement
+│       └── debug_ui.h/.cpp    # ImGui debug panels (GBEMU_DEBUG builds)
+├── tools/
+│   └── test_disasm.cpp        # Disassembler test suite
 ├── docs/                       # HTML documentation
 │   ├── index.html             # Introduction and table of contents
 │   ├── disassembler.html      # Disassembler documentation
@@ -346,7 +358,7 @@ struct CPU {
     RegisterPair bc, de, hl, af;  // 8/16-bit register pairs
     uint16_t sp, pc;               // Stack pointer, Program counter
     
-    int execute_instruction(Memory& memory);  // Execute one instruction, returns cycles
+    int execute_instruction(Bus& bus);  // Execute one instruction, returns cycles
 };
 ```
 
@@ -362,8 +374,8 @@ The memory system provides a 64KB address space with banked regions for the Game
 
 ```cpp
 struct Memory {
-    std::vector<uint8_t> rom;        // Cartridge ROM, banked by the MBC
-    std::vector<uint8_t> ext_ram;    // Cartridge RAM (battery-backed when present)
+    Cartridge cart;                  // ROM, cartridge RAM and MBC
+    Timer timer;                     // DIV/TIMA/TMA/TAC
     uint8_t vram[0x4000];            // Two 8 KiB VRAM banks (second bank is CGB only)
     uint8_t wram[0x8000];            // Eight 4 KiB WRAM banks (CGB); two on DMG
     uint8_t bg_palette_ram[64];      // CGB colour RAM
@@ -405,7 +417,7 @@ struct PPU {
 
 ### Audio (APU)
 
-The APU runs four channels (two square waves, a wave channel and a noise channel) clocked by a 512 Hz frame sequencer. `APU::step` advances the channels and mixes a stereo sample at 44.1 kHz into a buffer that `main.cpp` hands to an SDL3 audio stream once per frame. Some behaviours depend on the hardware model, such as wave RAM access while a channel plays and length counters across power-off, so the APU keeps its own copy of the `cgb_mode` flag.
+The APU runs four channels (two square waves, a wave channel and a noise channel) clocked by a 512 Hz frame sequencer. `APU::step` advances the channels and mixes a stereo sample at 44.1 kHz into a buffer that `sdl_app.cpp` hands to an SDL3 audio stream once per frame. Some behaviours depend on the hardware model, such as wave RAM access while a channel plays and length counters across power-off, so the APU keeps its own copy of the `cgb_mode` flag.
 
 ### Game Boy System
 
@@ -413,10 +425,11 @@ The `GameBoy` struct integrates CPU, memory, PPU and APU with timing control:
 
 ```cpp
 struct GameBoy {
-    Memory memory;
+    Bus bus;                       // Memory, PPU and APU, ticked on every CPU access
     CPU cpu;
-    PPU ppu;
-    APU apu;
+    Memory& memory = bus.memory;   // Shorthands into the bus
+    PPU& ppu = bus.ppu;
+    APU& apu = bus.apu;
     
     void load_rom(const std::vector<uint8_t>& rom, const std::string& rom_path);
     int step();                    // Execute one instruction

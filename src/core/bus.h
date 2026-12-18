@@ -5,9 +5,8 @@
 
 // What the CPU sees: memory plus the chips that run alongside every M-cycle. Each CPU access ticks
 // the PPU, APU and timer through tick(), so the CPU drives the system without knowing about GameBoy.
-// The chips are held by value (not by reference) so reaching them costs no extra pointer load, and 
+// The chips are held by value (not by reference) so reaching them costs no extra pointer load, and
 // tick() is inline so the per-M-cycle work costs no extra calls.
-
 struct Bus
 {
     Memory memory;
