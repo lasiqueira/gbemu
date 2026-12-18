@@ -904,8 +904,9 @@ int CPU::set_mem_hl(Bus& bus, uint8_t bit)
 
 int CPU::stop()
 {
-    // On DMG, STOP halts the CPU until a button press, but no software
-    // intentionally uses it except for CGB speed switching.
+    // GameBoy performs the CGB speed switch if KEY1 is armed. Otherwise STOP is a 2-byte NOP: real
+    // STOP mode (wait for a joypad line) is unused by licensed games, and blargg's cpu_instrs runs
+    // its speed-switch sequence on DMG with no joypad line selected, which would never wake.
     pc += 2; // STOP is 2 bytes: 0x10 0x00
     stop_executed = true;
     return 4;

@@ -45,26 +45,16 @@ int GameBoy::step_frame()
     int cycles_executed = 0;
     while (!ppu.frame_ready && cycles_executed < CYCLES_PER_FRAME)
     {
-        // Check for wake from HALT/STOP
-        if (cpu.halted || cpu.stopped)
+        if (cpu.halted && (memory.read_io_raw(IO_IF) & memory.ie_register & INT_ALL_MASK))
         {
-            uint8_t pending = memory.read_io_raw(IO_IF) & memory.ie_register & INT_ALL_MASK;
-            if (cpu.halted && pending) cpu.halted = false;
-            if (cpu.stopped && pending) cpu.stopped = false;
+            cpu.halted = false;
         }
 
         int cycles;
-        if (cpu.halted || cpu.stopped)
+        if (cpu.halted)
         {
-            cycles = 4; // HALT and STOP consume 4 cycles while halted/stopped
-            // No CPU bus access happens while halted/stopped, so tick subsystems explicitly here
-            if (!cpu.stopped)
-            {
-                int sys = memory.to_real_time(cycles);
-                ppu.step(sys, memory);
-                apu.step(sys, cycles, memory);
-            }
-            memory.tick_timers(cycles);
+            cycles = 4;
+            bus.tick(cycles); // no bus access while halted, so tick the machine directly
         }
         else
         {
@@ -110,7 +100,7 @@ int GameBoy::step_frame()
         if (cpu.stop_executed)
         {
             cpu.stop_executed = false;
-            real_cycles += try_speed_switch();
+            real_cycles += try_speed_switch(); // otherwise STOP is a NOP, see CPU::stop
         }
         cycles_executed += real_cycles;
     }
