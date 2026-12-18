@@ -45,12 +45,6 @@ int GameBoy::step_frame()
     int cycles_executed = 0;
     while (!ppu.frame_ready && cycles_executed < CYCLES_PER_FRAME)
     {
-        // Apply scheduled IME enable (from previous EI) before checking interrupts
-        if (cpu.ime_scheduled) {
-            cpu.ime = true;
-            cpu.ime_scheduled = false;
-        }
-
         // Check for wake from HALT/STOP
         if (cpu.halted || cpu.stopped)
         {
@@ -75,6 +69,12 @@ int GameBoy::step_frame()
         else
         {
             handle_interrupts();
+            // EI takes effect after the instruction that follows it, so the IME it schedules must not
+            // be visible to handle_interrupts() until the next iteration.
+            if (cpu.ime_scheduled) {
+                cpu.ime = true;
+                cpu.ime_scheduled = false;
+            }
             cycles = step(); // PPU/APU/timers are ticked inline via bus_read/bus_write as the instruction runs
         }
 

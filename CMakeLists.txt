@@ -94,6 +94,9 @@ function(add_rom_test rom model)
         FAIL_REGULAR_EXPRESSION "Failed")
 endfunction()
 
+add_rom_test(ei_delay dmg)
+add_rom_test(ei_delay cgb)
+
 # Platform-specific settings
 if(APPLE)
     message(STATUS "Building for macOS with -march=native")
