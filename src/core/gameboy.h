@@ -6,14 +6,18 @@
 #include "memory.h"
 #include "ppu.h"
 #include "apu.h"
+#include "bus.h"
 
 enum class Model { DMG, CGB };
 
 struct GameBoy {
-    Memory memory;
+    Bus bus; // Memory, PPU and APU
     CPU cpu;
-    PPU ppu;
-    APU apu;
+    // Shorthands for the chips inside the bus. They refer into this object, so a Gamboy must never be copied
+    Memory& memory = bus.memory;
+    PPU& ppu = bus.ppu;
+    APU& apu = bus.apu;
+
     Model requested_model = Model::DMG; // what the user asked for
     Model model = Model::DMG; // resolved at load_rom time
     bool model_is_auto = true;
@@ -35,8 +39,6 @@ struct GameBoy {
     
     // Handle interrupts
     void handle_interrupts();
-
-    void on_memory_cycle(int cycles);
 
     void set_cartridge_mode();
 

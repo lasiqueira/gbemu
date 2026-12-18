@@ -8,7 +8,7 @@
 #include <string>
 
 struct APU; // Forward declaration
-struct GameBoy; // Forward declaration
+struct PPU; // Forward declaration
 
 struct Memory {
     Cartridge cart; // ROM, external RAM and MBC
@@ -28,7 +28,7 @@ struct Memory {
     uint8_t ocps = 0;   // $FF6A
     
     APU* apu = nullptr; // Pointer to APU for audio register access
-    GameBoy* gameboy = nullptr; // Pointer to Game Boy
+    PPU* ppu = nullptr; // Pointer to PPU for CGB palette writes
 
     // Serial output buffer (used in headless mode)
     std::string serial_output;
@@ -83,10 +83,6 @@ struct Memory {
 
     // Write a byte to I/O registers without side effects. Not to use for joypad or audio registers, as they have side effects on write.
     void write_io_raw(uint16_t addr, uint8_t value);
-
-    void tick_cycle(int cycles);
-
-    void oam_bug(OamCorruption type);
 
     uint8_t read_vram_bank(uint16_t addr, uint8_t bank) const;
 

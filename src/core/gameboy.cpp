@@ -16,7 +16,7 @@ void GameBoy::reset()
     dmg_compat = false;
 
     memory.apu = &apu; // Link APU to memory for audio register access
-    memory.gameboy = this; // Link GameBoy to memory for cycle callbacks
+    memory.ppu = &ppu; // Link PPU to memory for CGB palette writes
 }
 
 void GameBoy::load_rom(const std::vector<uint8_t>& rom, const std::string& rom_path)
@@ -34,7 +34,7 @@ void GameBoy::load_rom(const std::vector<uint8_t>& rom, const std::string& rom_p
 
 int GameBoy::step()
 {
-    return cpu.execute_instruction(memory);
+    return cpu.execute_instruction(bus);
 }
 
 int GameBoy::step_frame()
@@ -170,28 +170,20 @@ void GameBoy::handle_interrupts()
     memory.write(IO_IF, if_reg & ~interrupt_bit);
     
     // Interrupt dispatch takes 5 M-cycles on hardware: 2 internal, 2 pushing PC, 1 jumping to the vector
-    cpu.tick_internal(memory);
-    cpu.tick_internal(memory);
+    cpu.tick_internal(bus);
+    cpu.tick_internal(bus);
     
     // Push PC onto stack
     if (is_oam_bug_range(cpu.sp))
     {
-        memory.oam_bug(OamCorruption::Write); // glitched write from the implied DEC SP
+        bus.oam_bug(OamCorruption::Write); // glitched write from the implied DEC SP
     }
     cpu.sp -= 2;
-    cpu.bus_write_word(memory, cpu.sp, cpu.pc);
+    cpu.bus_write_word(bus, cpu.sp, cpu.pc);
     
     // Jump to interrupt vector
     cpu.pc = interrupt_vector;
-    cpu.tick_internal(memory);
-}
-
-void GameBoy::on_memory_cycle(int cycles)
-{
-    int sys = memory.to_real_time(cycles);
-    ppu.step(sys, memory);
-    apu.step(sys, cycles, memory);
-    memory.tick_timers(cycles); // DIV/TIMA: CPU clock,     don't halve
+    cpu.tick_internal(bus);
 }
 
 void GameBoy::set_cartridge_mode()
@@ -298,7 +290,7 @@ int GameBoy::hdma_copy_block()
 
     for (int i = 0; i < m_cycles; ++i)
     {
-        on_memory_cycle(4);
+        bus.tick(4);
     }
     return m_cycles * 4; // CPU cycles stalled, at the current speed
 }

@@ -1,7 +1,7 @@
 #include "memory.h"
 #include "constants.h"
 #include "apu.h" 
-#include "gameboy.h"
+#include "ppu.h"
 #include <cstdio>
 
 // Registers that only exist for CGB cartridges (Pan Docs: "CGB Mode only")
@@ -316,7 +316,7 @@ void Memory::write(uint16_t addr, uint8_t value)
             bg_palette_ram[idx] = value;
             int colour = idx / CRAM_COLOUR_BYTES;
             uint16_t rgb555 = bg_palette_ram[colour * CRAM_COLOUR_BYTES] | (bg_palette_ram[colour * CRAM_COLOUR_BYTES + 1] << 8);
-            gameboy->ppu.update_palette_color(false, colour, rgb555);
+            if (ppu) ppu->update_palette_color(false, colour, rgb555);
             if (bcps & CRAM_AUTO_INCREMENT) bcps = CRAM_AUTO_INCREMENT | ((idx + 1) & CRAM_INDEX_MASK);
         }
 
@@ -326,7 +326,7 @@ void Memory::write(uint16_t addr, uint8_t value)
             obj_palette_ram[idx] = value;
             int colour = idx / CRAM_COLOUR_BYTES;
             uint16_t rgb555 = obj_palette_ram[colour * CRAM_COLOUR_BYTES] | (obj_palette_ram[colour * CRAM_COLOUR_BYTES + 1] << 8);
-            gameboy->ppu.update_palette_color(true, colour, rgb555);
+            if (ppu) ppu->update_palette_color(true, colour, rgb555);
             if (ocps & CRAM_AUTO_INCREMENT) ocps = CRAM_AUTO_INCREMENT | ((idx + 1) & CRAM_INDEX_MASK);
         }
         
@@ -431,17 +431,6 @@ uint8_t Memory::read_io_raw(uint16_t addr) const
 void Memory::write_io_raw(uint16_t addr, uint8_t value)
 {
     io[addr - ADDR_IO_START] = value;
-}
-
-void Memory::tick_cycle(int cycles)
-{
-    gameboy->on_memory_cycle(cycles);
-}
-
-void Memory::oam_bug(OamCorruption type)
-{
-    if (cgb_mode) return;
-    gameboy->ppu.corrupt_oam(*this, type);
 }
 
 uint8_t Memory::read_vram_bank(uint16_t addr, uint8_t bank) const
