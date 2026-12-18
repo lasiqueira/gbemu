@@ -1,0 +1,75 @@
+== cpu_instrs\cpu_instrs.gb [dmg]
+cpu_instrs
+01:ok  02:ok  03:ok  04:ok  05:ok  06:ok  07:ok  08:ok  09:ok  10:ok  11:ok  
+Passed 
+== instr_timing\instr_timing.gb [dmg]
+instr_timing
+Passed
+== mem_timing\mem_timing.gb [dmg]
+mem_timing
+01:ok  02:ok  03:ok  
+Passed 
+== mem_timing-2\mem_timing.gb [dmg]
+mem_timing
+01:ok  02:ok  03:ok  
+Passed
+== oam_bug\oam_bug.gb [dmg]
+oam_bug
+01:ok  02:ok  03:ok  04:ok  05:ok  06:ok  07:ok  08:ok  
+Passed
+== dmg_sound\dmg_sound.gb [dmg]
+dmg_sound
+01:ok  02:ok  03:ok  04:ok  05:ok  06:ok  07:ok  08:ok  09:ok  10:ok  11:ok  12:ok  
+Passed
+== halt_bug.gb [dmg]
+halt bug
+IE IF IF DE
+01 10 F1 0C04
+01 00 E1 0C04
+01 01 E1 0411
+11 00 E1 0C04
+11 10 F1 0411
+11 11 F1 0411
+E1 00 E1 0C04
+E1 E0 E1 0C04
+E1 E1 E1 0411
+Passed
+== cgb_sound\cgb_sound.gb [cgb]
+cgb_sound
+01:ok  02:ok  03:ok  04:ok  05:ok  06:ok  07:ok  08:ok  09:ok  10:ok  11:ok  12:ok  
+Passed
+== interrupt_time\interrupt_time.gb [cgb]
+interrupt time
+00 00 00
+00 08 0D
+01 00 00
+01 08 0D
+Passed
+== cpu_instrs\cpu_instrs.gb [cgb]
+cpu_instrs
+01:ok  02:ok  03:ok  04:ok  05:ok  06:ok  07:ok  08:ok  09:ok  10:ok  11:ok  
+Passed 
+== instr_timing\instr_timing.gb [cgb]
+instr_timing
+Passed
+== mem_timing\mem_timing.gb [cgb]
+mem_timing
+01:ok  02:ok  03:ok  
+Passed 
+== mem_timing-2\mem_timing.gb [cgb]
+mem_timing
+01:ok  02:ok  03:ok  
+Passed
+== halt_bug.gb [cgb]
+halt bug
+IE IF IF DE
+01 10 F1 0C04
+01 00 E1 0C04
+01 01 E1 0411
+11 00 E1 0C04
+11 10 F1 0411
+11 11 F1 0411
+E1 00 E1 0C04
+E1 E0 E1 0C04
+E1 E1 E1 0411
+Passed

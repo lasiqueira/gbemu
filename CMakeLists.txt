@@ -85,6 +85,15 @@ target_link_libraries(test_disasm PRIVATE gbemu_core)
 add_test(NAME disassembler_test COMMAND test_disasm)
 set_tests_properties(disassembler_test PROPERTIES FAIL_REGULAR_EXPRESSION "Error")
 
+# Headless test ROMs from tests/roms/make_test_roms.py. Each prints "Passed" or "Failed: ..." over serial.
+function(add_rom_test rom model)
+    add_test(NAME ${rom}_${model}
+             COMMAND gbemu ${CMAKE_CURRENT_SOURCE_DIR}/tests/roms/${rom}.gb --headless --model=${model} --timeout=2)
+    set_tests_properties(${rom}_${model} PROPERTIES
+        PASS_REGULAR_EXPRESSION "Passed"
+        FAIL_REGULAR_EXPRESSION "Failed")
+endfunction()
+
 # Platform-specific settings
 if(APPLE)
     message(STATUS "Building for macOS with -march=native")
